@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050108" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Trái Tim 3D Phát Sáng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1a0614 0%, #050108 100%);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    canvas { display: block; }
+
+    .hint {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 13.5px;
+      color: rgba(255, 160, 210, 0.88);
+      text-shadow: 0 0 10px rgba(255, 105, 180, 0.55);
+      pointer-events: none;
+      text-align: center;
+      letter-spacing: 0.5px;
+      transition: opacity 0.6s ease;
+      white-space: nowrap;
+      z-index: 20;
+    }
+
+    .music-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 160, 210, 0.45);
+      background: rgba(25, 6, 18, 0.78);
+      color: rgba(255, 182, 217, 0.9);
+      font-size: 16px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+    }
+    .music-btn.muted {
+      opacity: 0.45;
+      color: rgba(255, 182, 217, 0.5);
+    }
+
+    .rotate-hint {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+      background: #08020a;
+      color: #ffd8ec;
+      text-align: center;
+      z-index: 100;
+      font-size: 16px;
+      letter-spacing: 0.4px;
+    }
+    .rotate-hint-icon {
+      width: 58px;
+      height: 58px;
+      border: 2px solid rgba(255, 180, 220, 0.75);
+      border-radius: 8px;
+      animation: rotateHint 1.8s ease-in-out infinite;
+    }
+    @keyframes rotateHint {
+      0%, 35% { transform: rotate(0deg); }
+      70%, 100% { transform: rotate(90deg); }
+    }
+    @media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+      .rotate-hint { display: flex; }
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      z-index: 15;
+    }
+    .grid-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .grid-frame {
+      position: relative;
+      width: 500px;
+      height: 500px;
+      max-width: 96vw;
+      max-height: 96vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease;
+    }
+    .grid-frame.burst-out {
+      transform: scale(1.36);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .flower-border-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      filter: drop-shadow(0 0 12px rgba(255, 120, 190, 0.55));
+      z-index: 0;
+    }
+
+    .grid-3x3 {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(3, 82px);
+      grid-template-rows: repeat(3, 82px);
+      gap: 10px;
+      perspective: 900px;
+      transform: translateY(-6px);
+    }
+
+    @media (max-width: 768px) {
+      .flower-border-svg {
+        filter: none;
+      }
+      .card-face {
+        backdrop-filter: none !important;
+      }
+      .final-word {
+        filter: none !important;
+      }
+      .final-word.revealed {
+        filter: none !important;
+        text-shadow: 0 0 12px rgba(255, 105, 180, 0.75);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .grid-frame {
+        width: 390px;
+        height: 390px;
+      }
+      .grid-3x3 {
+        grid-template-columns: repeat(3, 68px);
+        grid-template-rows: repeat(3, 68px);
+        gap: 8px;
+      }
+      .card-back { font-size: 26px !important; }
+      .card-front { font-size: 20px !important; }
+    }
+
+    @media (max-width: 380px) {
+      .grid-frame {
+        width: 340px;
+        height: 340px;
+      }
+      .grid-3x3 {
+        grid-template-columns: repeat(3, 58px);
+        grid-template-rows: repeat(3, 58px);
+        gap: 6px;
+      }
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+      will-change: transform;
+    }
+    .card.flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4px;
+      user-select: none;
+    }
+
+    .card-front {
+      background: linear-gradient(145deg, rgba(255, 105, 180, 0.36), rgba(55, 8, 36, 0.86));
+      border: 1.5px solid rgba(255, 185, 222, 0.65);
+      color: rgba(255, 220, 238, 0.92);
+      font-size: 22px;
+    }
+
+    .card-back {
+      background: linear-gradient(145deg, rgba(255, 140, 200, 0.56), rgba(140, 20, 85, 0.92));
+      border: 1.5px solid rgba(255, 225, 240, 0.9);
+      color: #fff;
+      font-family: 'Great Vibes', cursive;
+      font-size: 30px;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 8px rgba(255, 105, 180, 0.8);
+      transform: rotateY(180deg);
+    }
+
+    .final-message {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 25;
+      transition: opacity 0.5s ease;
+    }
+    .final-message.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .final-message-text {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(42px, 8.5vw, 118px);
+      font-weight: 400;
+      line-height: 1.3;
+      letter-spacing: 1px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .final-line {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.24em;
+    }
+
+    .final-word {
+      display: inline-block;
+      padding: 0 0.08em;
+      opacity: 0;
+      transform: translateY(22px) scale(0.65);
+      background: linear-gradient(115deg, #fff5fa 0%, #ffb6d9 30%, #ff69b4 55%, #ffe1f0 80%, #fff5fa 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .final-word.revealed {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      animation: shimmerFlow 5s linear infinite;
+    }
+
+    @keyframes shimmerFlow {
+      0% { background-position: 0% center; }
+      100% { background-position: 220% center; }
+    }
+
+    #petalBurstCanvas, #sideBokehCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+    #petalBurstCanvas { z-index: 22; }
+    #sideBokehCanvas {
+      z-index: 23;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+    #sideBokehCanvas.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="rotate-hint" id="rotateHint">
+    <div class="rotate-hint-icon"></div>
+    <div>Vui lòng xoay ngang điện thoại</div>
+  </div>
+  <audio id="bgMusic" src="T_m_Em.mp3" loop preload="auto"></audio>
+  <div class="hint" id="hint">Nàng hãy chạm nhẹ vào dòng sông ánh sáng...</div>
+  <button class="music-btn" id="musicBtn" title="Bật / Tắt nhạc">♪</button>
+
+  <div class="grid-overlay" id="gridOverlay">
+    <div class="grid-frame" id="gridFrame">
+      <svg class="flower-border-svg" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="flowerFill" cx="50%" cy="48%" r="52%">
+            <stop offset="0%" stop-color="rgba(255, 140, 200, 0.22)" />
+            <stop offset="65%" stop-color="rgba(85, 16, 56, 0.62)" />
+            <stop offset="100%" stop-color="rgba(28, 5, 20, 0.78)" />
+          </radialGradient>
+          <linearGradient id="flowerStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffe6f3" />
+            <stop offset="50%" stop-color="#ff85c4" />
+            <stop offset="100%" stop-color="#ffd1e8" />
+          </linearGradient>
+        </defs>
+
+        <path d="M236 410 Q242 448 250 486" stroke="url(#flowerStroke)" stroke-width="3.2" stroke-linecap="round" opacity="0.82"/>
+        <path d="M254 412 Q256 448 263 486" stroke="url(#flowerStroke)" stroke-width="2.4" stroke-linecap="round" opacity="0.65"/>
+        <path d="M276 472 Q328 456 382 406 Q360 460 310 478 Z" fill="rgba(60, 12, 42, 0.45)" stroke="url(#flowerStroke)" stroke-width="2.6" stroke-linejoin="round" opacity="0.82"/>
+        <path d="M294 466 Q336 446 372 414" stroke="url(#flowerStroke)" stroke-width="1.4" stroke-linecap="round" opacity="0.5"/>
+
+        <g stroke="url(#flowerStroke)" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M250 245 C185 180, 155 110, 182 64 C205 32, 232 32, 250 18 C268 32, 295 32, 318 64 C345 110, 315 180, 250 245 Z" fill="url(#flowerFill)" stroke-width="3.5"/>
+          <path d="M250 245 C305 162, 368 122, 418 138 C450 148, 456 178, 476 196 C456 218, 458 248, 428 274 C382 312, 312 292, 250 245 Z" fill="url(#flowerFill)" stroke-width="3.5"/>
+          <path d="M250 245 C322 288, 378 345, 368 398 C362 430, 336 440, 326 462 C302 444, 272 448, 248 418 C216 375, 224 308, 250 245 Z" fill="url(#flowerFill)" stroke-width="3.5"/>
+          <path d="M250 245 C225 316, 200 392, 152 414 C122 428, 98 410, 74 416 C86 388, 72 362, 92 326 C118 276, 182 246, 250 245 Z" fill="url(#flowerFill)" stroke-width="3.5"/>
+          <path d="M250 245 C175 262, 108 265, 76 226 C56 200, 66 170, 44 150 C70 138, 86 112, 128 110 C180 108, 226 168, 250 245 Z" fill="url(#flowerFill)" stroke-width="3.5"/>
+          <path d="M250 112 C238 82, 226 62, 214 48" stroke-width="1.3" opacity="0.38"/>
+          <path d="M250 112 C258 80, 266 60, 276 46" stroke-width="1.3" opacity="0.38"/>
+          <path d="M368 205 C398 194, 422 192, 442 192" stroke-width="1.3" opacity="0.38"/>
+          <path d="M366 228 C396 232, 418 238, 434 244" stroke-width="1.3" opacity="0.38"/>
+          <path d="M312 368 C326 392, 332 410, 332 428" stroke-width="1.3" opacity="0.38"/>
+          <path d="M168 338 C142 358, 124 374, 108 386" stroke-width="1.3" opacity="0.38"/>
+          <path d="M142 184 C116 174, 96 168, 78 164" stroke-width="1.3" opacity="0.38"/>
+        </g>
+      </svg>
+
+      <div class="grid-3x3" id="grid3x3"></div>
+    </div>
+  </div>
+
+  <div class="final-message" id="finalMessage">
+    <div class="final-message-text" id="finalMessageText" title="Chạm để xem lại từ đầu">
+      <div class="final-line">
+        <span class="final-word" data-idx="0">Giữa</span>
+        <span class="final-word" data-idx="1">vạn</span>
+        <span class="final-word" data-idx="2">bông</span>
+        <span class="final-word" data-idx="3">hoa,</span>
+      </div>
+      <div class="final-line">
+        <span class="final-word" data-idx="4">bông</span>
+        <span class="final-word" data-idx="5">đẹp</span>
+        <span class="final-word" data-idx="6">nhất</span>
+        <span class="final-word" data-idx="7">là</span>
+        <span class="final-word" data-idx="8">em!</span>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="petalBurstCanvas"></canvas>
+  <canvas id="sideBokehCanvas"></canvas>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 768;
+
+    // ==========================================
+    // NHẠC NỀN LÃNG MẠN (WEB AUDIO API)
+    // ==========================================
+    let audioCtx = null;
+    let masterGain = null;
+    let musicTimer = null;
+    let isMuted = false;
+    let musicStarted = false;
+    const musicBtn = document.getElementById('musicBtn');
+    const bgMusic = document.getElementById('bgMusic');
+
+    function playNote(freq, startTime, duration, volume = 0.08) {
+      if (!audioCtx || !masterGain) return;
+      const osc = audioCtx.createOscillator();
+      const noteGain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startTime);
+      noteGain.gain.setValueAtTime(0.0001, startTime);
+      noteGain.gain.linearRampToValueAtTime(volume, startTime + 0.04);
+      noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+      osc.connect(noteGain);
+      noteGain.connect(masterGain);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.05);
+    }
+
+    function startRomanticMusic() {
+      if (musicStarted) return;
+      musicStarted = true;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.7, audioCtx.currentTime);
+      masterGain.connect(audioCtx.destination);
+      musicBtn.style.display = 'flex';
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      bgMusic.volume = 0.72;
+      bgMusic.play().catch(() => {});
+    }
+
+    async function enterLandscapeMode() {
+      try {
+        if (document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (_) {}
+
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (_) {}
+
+      try {
+        if (window.screen && window.screen.orientation && window.screen.orientation.lock) {
+          await window.screen.orientation.lock('landscape');
+        }
+      } catch (_) {}
+    }
+
+    musicBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isMuted = !isMuted;
+      if (isMuted) {
+        bgMusic.pause();
+        musicBtn.classList.add('muted');
+      } else {
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        bgMusic.play().catch(() => {});
+        musicBtn.classList.remove('muted');
+      }
+    });
+
+    // ==========================================
+    // HIỆU ỨNG NỔ CÁNH HOA 2D & ĐOM ĐÓM BOKEH (Ý TƯỞNG 2 SIÊU NHẸ)
+    // ==========================================
+    const burstCanvas = document.getElementById('petalBurstCanvas');
+    const bCtx = burstCanvas.getContext('2d');
+    let burstPetals = [];
+    let burstAnimating = false;
+    let wordRevealTimers = [];
+
+    const bokehCanvas = document.getElementById('sideBokehCanvas');
+    const kCtx = bokehCanvas.getContext('2d');
+    let bokehList = [];
+    let bokehActive = false;
+    let bokehRafId = null;
+
+    function resizeBurstCanvas() {
+      burstCanvas.width = window.innerWidth;
+      burstCanvas.height = window.innerHeight;
+      bokehCanvas.width = window.innerWidth;
+      bokehCanvas.height = window.innerHeight;
+    }
+    resizeBurstCanvas();
+
+    function randomBokehX(w) {
+      const band = Math.min(w * 0.28, 340);
+      return Math.random() < 0.5
+        ? 16 + Math.random() * Math.max(40, band - 16)
+        : w - 16 - Math.random() * Math.max(40, band - 16);
+    }
+
+    function initBokeh() {
+      const w = bokehCanvas.width;
+      const h = bokehCanvas.height;
+      bokehList = [];
+      const count = isMobile ? 14 : 38;
+      for (let i = 0; i < count; i++) {
+        const isLarge = Math.random() < 0.3;
+        bokehList.push({
+          x: randomBokehX(w),
+          y: Math.random() * h,
+          r: isLarge ? (14 + Math.random() * 18) : (4 + Math.random() * 7),
+          vy: -(0.18 + Math.random() * 0.32),
+          vx: (Math.random() - 0.5) * 0.16,
+          phase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 1.2 + Math.random() * 1.6,
+          baseAlpha: isLarge ? (0.14 + Math.random() * 0.16) : (0.42 + Math.random() * 0.38),
+          hue: Math.random() < 0.45 ? '255, 225, 240' : '255, 130, 198'
+        });
+      }
+    }
+
+    function animateBokeh() {
+      if (!bokehActive) {
+        kCtx.clearRect(0, 0, bokehCanvas.width, bokehCanvas.height);
+        return;
+      }
+      const w = bokehCanvas.width;
+      const h = bokehCanvas.height;
+      const t = performance.now() * 0.001;
+      kCtx.clearRect(0, 0, w, h);
+
+      for (let i = 0; i < bokehList.length; i++) {
+        const b = bokehList[i];
+        b.y += b.vy;
+        b.x += b.vx + Math.sin(t * 0.7 + b.phase) * 0.15;
+
+        if (b.y < -b.r * 2) {
+          b.y = h + b.r * 2;
+          b.x = randomBokehX(w);
+        }
+
+        const twinkle = 0.55 + 0.45 * Math.sin(t * b.twinkleSpeed + b.phase);
+        const alpha = b.baseAlpha * twinkle;
+
+        const g = kCtx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+        g.addColorStop(0, `rgba(255, 250, 252, ${alpha})`);
+        g.addColorStop(0.42, `rgba(${b.hue}, ${alpha * 0.55})`);
+        g.addColorStop(1, `rgba(${b.hue}, 0)`);
+
+        kCtx.fillStyle = g;
+        kCtx.beginPath();
+        kCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        kCtx.fill();
+      }
+
+      bokehRafId = requestAnimationFrame(animateBokeh);
+    }
+
+    function startBokeh() {
+      initBokeh();
+      bokehActive = true;
+      bokehCanvas.classList.add('show');
+      if (bokehRafId) cancelAnimationFrame(bokehRafId);
+      animateBokeh();
+    }
+
+    function stopBokeh() {
+      bokehActive = false;
+      bokehCanvas.classList.remove('show');
+      if (bokehRafId) {
+        cancelAnimationFrame(bokehRafId);
+        bokehRafId = null;
+      }
+      kCtx.clearRect(0, 0, bokehCanvas.width, bokehCanvas.height);
+    }
+
+    function drawSakura2D(ctx, size, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const grad = ctx.createRadialGradient(0, -size * 0.25, size * 0.05, 0, 0, size);
+      grad.addColorStop(0, '#fff0f8');
+      grad.addColorStop(0.55, '#ff9bd2');
+      grad.addColorStop(1, '#ff4d9e');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.6);
+      ctx.bezierCurveTo(-size * 0.65, size * 0.35, -size * 0.75, -size * 0.55, -size * 0.2, -size * 0.8);
+      ctx.quadraticCurveTo(-size * 0.05, -size * 0.55, 0, -size * 0.45);
+      ctx.quadraticCurveTo(size * 0.05, -size * 0.55, size * 0.2, -size * 0.8);
+      ctx.bezierCurveTo(size * 0.75, -size * 0.55, size * 0.65, size * 0.35, 0, size * 0.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function launchPetalBurst() {
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      burstPetals = [];
+      const burstTotal = isMobile ? 65 : 260;
+      for (let i = 0; i < burstTotal; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 4 + Math.random() * (isMobile ? 10 : 14);
+        burstPetals.push({
+          x: cx + (Math.random() - 0.5) * 180,
+          y: cy + (Math.random() - 0.5) * 180,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.8,
+          size: 8 + Math.random() * 12,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.14,
+          alpha: 1,
+          decay: 0.006 + Math.random() * 0.006
+        });
+      }
+      if (!burstAnimating) {
+        burstAnimating = true;
+        animateBurstCanvas();
+      }
+    }
+
+    function spawnWordPetals(el) {
+      const rect = el.getBoundingClientRect();
+      const tx = rect.left + rect.width / 2;
+      const ty = rect.top + rect.height / 2;
+      const count = isMobile ? 4 : 14;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 3.5;
+        burstPetals.push({
+          x: tx + (Math.random() - 0.5) * rect.width * 0.6,
+          y: ty + (Math.random() - 0.5) * rect.height * 0.4,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.5,
+          size: 6 + Math.random() * 8,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.16,
+          alpha: 0.95,
+          decay: 0.02 + Math.random() * 0.012
+        });
+      }
+      if (!burstAnimating) {
+        burstAnimating = true;
+        animateBurstCanvas();
+      }
+    }
+
+    function animateBurstCanvas() {
+      bCtx.clearRect(0, 0, burstCanvas.width, burstCanvas.height);
+      let alive = 0;
+      for (let i = 0; i < burstPetals.length; i++) {
+        const p = burstPetals[i];
+        if (p.alpha <= 0) continue;
+        alive++;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.968;
+        p.vy = p.vy * 0.968 + 0.075;
+        p.rot += p.vrot;
+        p.alpha -= p.decay;
+        bCtx.save();
+        bCtx.translate(p.x, p.y);
+        bCtx.rotate(p.rot);
+        drawSakura2D(bCtx, p.size, Math.max(0, p.alpha));
+        bCtx.restore();
+      }
+      if (alive > 0) requestAnimationFrame(animateBurstCanvas);
+      else {
+        burstAnimating = false;
+        bCtx.clearRect(0, 0, burstCanvas.width, burstCanvas.height);
+      }
+    }
+
+    // ==========================================
+    // BẢNG 3x3
+    // ==========================================
+    const orderedWords = ['Giữa', 'vạn', 'bông', 'hoa,', 'bông', 'đẹp', 'nhất', 'là', 'em!'];
+    const gridOverlay = document.getElementById('gridOverlay');
+    const gridFrame = document.getElementById('gridFrame');
+    const grid3x3 = document.getElementById('grid3x3');
+    const finalMessage = document.getElementById('finalMessage');
+    const finalMessageText = document.getElementById('finalMessageText');
+    const finalWordEls = Array.from(document.querySelectorAll('.final-word'));
+    let flippedCount = 0;
+    let puzzleCompleted = false;
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function clearWordRevealTimers() {
+      wordRevealTimers.forEach((id) => clearTimeout(id));
+      wordRevealTimers = [];
+    }
+
+    function resetFinalWords() {
+      clearWordRevealTimers();
+      finalWordEls.forEach((el) => el.classList.remove('revealed'));
+      stopBokeh();
+    }
+
+    function revealWordsSequentially() {
+      resetFinalWords();
+      finalMessage.classList.add('show');
+      startBokeh();
+      finalWordEls.forEach((el, idx) => {
+        const tId = setTimeout(() => {
+          el.classList.add('revealed');
+          spawnWordPetals(el);
+          if (audioCtx && !isMuted) playNote(440 + idx * 32, audioCtx.currentTime, 0.55, 0.04);
+          if (idx === finalWordEls.length - 1) {
+            hintEl.textContent = 'Chạm vào chữ để xem lại từ đầu nhé...';
+            hintEl.style.opacity = '0.78';
+          }
+        }, idx * 320);
+        wordRevealTimers.push(tId);
+      });
+    }
+
+    function buildGrid() {
+      grid3x3.innerHTML = '';
+      gridFrame.classList.remove('burst-out');
+      flippedCount = 0;
+      puzzleCompleted = false;
+      shuffleArray(orderedWords).forEach((word) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const front = document.createElement('div');
+        front.className = 'card-face card-front';
+        front.textContent = '❤';
+        const back = document.createElement('div');
+        back.className = 'card-face card-back';
+        back.textContent = word;
+        card.appendChild(front);
+        card.appendChild(back);
+        card.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (card.classList.contains('flipped') || puzzleCompleted) return;
+          card.classList.add('flipped');
+          flippedCount++;
+          if (audioCtx && !isMuted) playNote(523.25 + flippedCount * 35, audioCtx.currentTime, 0.55, 0.045);
+          if (flippedCount === orderedWords.length) {
+            puzzleCompleted = true;
+            setTimeout(() => {
+              gridFrame.classList.add('burst-out');
+              launchPetalBurst();
+              hintEl.style.opacity = '0';
+              setTimeout(() => {
+                gridOverlay.classList.remove('active');
+                stage = 'done';
+                controls.enabled = false;
+                revealWordsSequentially();
+              }, 1050);
+            }, 650);
+          }
+        });
+        grid3x3.appendChild(card);
+      });
+    }
+    buildGrid();
+
+    // ==========================================
+    // THREE.JS SIÊU NHẸ CHO MOBILE
+    // ==========================================
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const HEART_CAMERA_Z = 52;
+    camera.position.set(0, 1.5, 42);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      alpha: true,
+      powerPreference: 'low-power'
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(isMobile ? 1 : Math.min(window.devicePixelRatio, 1.5));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.minDistance = 16;
+    controls.maxDistance = 140;
+    controls.enabled = false;
+
+    function createGlowTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 48;
+      canvas.height = 48;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createRadialGradient(24, 24, 0, 24, 24, 24);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.3, 'rgba(255,192,224,0.85)');
+      g.addColorStop(0.6, 'rgba(255,105,180,0.3)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 48, 48);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createHaloTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 64);
+      g.addColorStop(0, 'rgba(255,105,180,0.42)');
+      g.addColorStop(0.35, 'rgba(255,105,180,0.16)');
+      g.addColorStop(0.7, 'rgba(255,60,150,0.04)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createSakuraTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 48;
+      canvas.height = 48;
+      const ctx = canvas.getContext('2d');
+      ctx.translate(24, 26);
+      const g = ctx.createRadialGradient(0, -8, 1, 0, 0, 20);
+      g.addColorStop(0, 'rgba(255,240,248,1)');
+      g.addColorStop(0.5, 'rgba(255,155,210,1)');
+      g.addColorStop(1, 'rgba(255,95,175,0.95)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, 14);
+      ctx.bezierCurveTo(-14, 8, -16, -12, -5, -18);
+      ctx.quadraticCurveTo(-2, -14, 0, -10);
+      ctx.quadraticCurveTo(2, -14, 5, -18);
+      ctx.bezierCurveTo(16, -12, 14, 8, 0, 14);
+      ctx.closePath();
+      ctx.fill();
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    const glowTexture = createGlowTexture();
+    const haloTexture = createHaloTexture();
+    const sakuraTexture = createSakuraTexture();
+
+    const DEFAULT_COLOR = 0xff69b4;
+    const BEAT_SPEED = 0.3;
+    const SCALE = 11.8;
+
+    function heartEquation(x, y, z) {
+      const cleftBoost = y > 0 ? 0.044 * y * Math.exp(-8.5 * x * x) : 0;
+      const yy = y + cleftBoost;
+      const a = x * x + (9 / 4) * (z * z) + yy * yy - 1;
+      return a * a * a - x * x * yy * yy * yy - (9 / 80) * (z * z) * yy * yy * yy;
+    }
+
+    function findSurfacePoint(dx, dy, dz) {
+      let low = 0.0, high = 2.0;
+      for (let i = 0; i < 14; i++) {
+        const mid = (low + high) * 0.5;
+        if (heartEquation(dx * mid, dy * mid, dz * mid) <= 0) low = mid;
+        else high = mid;
+      }
+      return { x: dx * low, y: dy * low, z: dz * low };
+    }
+
+    const heartGroup = new THREE.Group();
+    scene.add(heartGroup);
+
+    const heartParticleCount = isMobile ? 6000 : 22000;
+    const basePositions = new Float32Array(heartParticleCount * 3);
+    const currentPositions = new Float32Array(heartParticleCount * 3);
+    const explodeStart = new Float32Array(heartParticleCount * 3);
+    const explodeDirs = new Float32Array(heartParticleCount * 3);
+    const colors = new Float32Array(heartParticleCount * 3);
+    const phases = new Float32Array(heartParticleCount);
+
+    const riverOffsetX = new Float32Array(heartParticleCount);
+    const riverSpreadY = new Float32Array(heartParticleCount);
+    const riverSpreadZ = new Float32Array(heartParticleCount);
+    const riverSpeed = new Float32Array(heartParticleCount);
+
+    const outerColor = new THREE.Color(0xffb6d9);
+    const midColor = new THREE.Color(DEFAULT_COLOR);
+    const innerCoreColor = new THREE.Color(0x9e2360);
+    const tempColor = new THREE.Color();
+
+    let count = 0;
+    while (count < heartParticleCount) {
+      const u = Math.random();
+      const v = Math.random();
+      const theta = 2 * Math.PI * u;
+      const phi = Math.acos(2 * v - 1);
+      const dx = Math.sin(phi) * Math.cos(theta);
+      const dy = Math.sin(phi) * Math.sin(theta);
+      const dz = Math.cos(phi);
+
+      const upperLobeWeight = (dy > 0.05 && Math.abs(dx) > 0.12) ? 1.0 : (dy > -0.15 ? 0.62 : 0.45);
+      if (Math.random() > upperLobeWeight) continue;
+
+      const surf = findSurfacePoint(dx, dy, dz);
+      const rFactor = Math.random() < 0.68 ? 0.96 + Math.random() * 0.045 : Math.pow(Math.random(), 0.18);
+      const idx = count * 3;
+      basePositions[idx] = surf.x * rFactor * SCALE;
+      basePositions[idx + 1] = surf.y * rFactor * SCALE;
+      basePositions[idx + 2] = surf.z * rFactor * SCALE;
+
+      riverOffsetX[count] = Math.random() * 140 - 70;
+      riverSpreadY[count] = (Math.random() - 0.5) * (4.5 + Math.random() * 5.0);
+      riverSpreadZ[count] = (Math.random() - 0.5) * 18;
+      riverSpeed[count] = 1.6 + Math.random() * 1.8;
+
+      const eTheta = Math.random() * Math.PI * 2;
+      const ePhi = Math.acos(2 * Math.random() - 1);
+      const eDist = 18 + Math.random() * 34;
+      explodeDirs[idx] = Math.sin(ePhi) * Math.cos(eTheta) * eDist;
+      explodeDirs[idx + 1] = Math.sin(ePhi) * Math.sin(eTheta) * eDist;
+      explodeDirs[idx + 2] = Math.cos(ePhi) * eDist;
+
+      if (rFactor > 0.85) tempColor.copy(midColor).lerp(outerColor, (rFactor - 0.85) / 0.15);
+      else tempColor.copy(innerCoreColor).lerp(midColor, rFactor / 0.85);
+
+      const brightness = 0.25 + 0.75 * Math.pow(rFactor, 1.5);
+      colors[idx] = tempColor.r * brightness;
+      colors[idx + 1] = tempColor.g * brightness;
+      colors[idx + 2] = tempColor.b * brightness;
+      phases[count] = Math.random() * Math.PI * 2;
+      count++;
+    }
+
+    const heartGeometry = new THREE.BufferGeometry();
+    heartGeometry.setAttribute('position', new THREE.BufferAttribute(currentPositions, 3));
+    heartGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const basePointSize = isMobile ? 0.78 : 0.48;
+    const heartMaterial = new THREE.PointsMaterial({
+      size: basePointSize,
+      map: glowTexture,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.58,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const heartPoints = new THREE.Points(heartGeometry, heartMaterial);
+    heartGroup.add(heartPoints);
+
+    const haloMaterial = new THREE.SpriteMaterial({
+      map: haloTexture,
+      color: DEFAULT_COLOR,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const haloSprite = new THREE.Sprite(haloMaterial);
+    haloSprite.scale.set(126, 126, 1);
+    heartGroup.add(haloSprite);
+
+    const dustCount = isMobile ? 600 : 3200;
+    const dustPos = new Float32Array(dustCount * 3);
+    const dustColors = new Float32Array(dustCount * 3);
+    const baseDustColor = new THREE.Color(0xff99cc);
+    for (let i = 0; i < dustCount; i++) {
+      const t = Math.pow(Math.random(), 1.6);
+      const r = 10.5 + t * 57;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      dustPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      dustPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      dustPos[i * 3 + 2] = r * Math.cos(phi);
+      const fade = Math.pow(1 - t, 1.8);
+      dustColors[i * 3] = baseDustColor.r * fade;
+      dustColors[i * 3 + 1] = baseDustColor.g * fade;
+      dustColors[i * 3 + 2] = baseDustColor.b * fade;
+    }
+
+    const dustGeometry = new THREE.BufferGeometry();
+    dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    dustGeometry.setAttribute('color', new THREE.BufferAttribute(dustColors, 3));
+    const dustParticles = new THREE.Points(
+      dustGeometry,
+      new THREE.PointsMaterial({
+        size: isMobile ? 0.55 : 0.36,
+        map: glowTexture,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    scene.add(dustParticles);
+
+    const petalCount = isMobile ? 100 : 600;
+    const petals = [];
+    const petalGeo = new THREE.PlaneGeometry(1.22, 1.22);
+    const sharedPetalMat = new THREE.MeshBasicMaterial({
+      map: sakuraTexture,
+      color: 0xffe4f2,
+      side: THREE.DoubleSide,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      opacity: 0.88,
+      depthWrite: false
+    });
+    const petalGroup = new THREE.Group();
+    scene.add(petalGroup);
+
+    const spreadX = 160, spreadY = 110, spreadZ = 140;
+    function getPetalX(isOuterEdge) {
+      if (isOuterEdge) return (Math.random() < 0.5 ? -1 : 1) * (32 + Math.random() * 56);
+      return (Math.random() - 0.5) * spreadX;
+    }
+
+    for (let i = 0; i < petalCount; i++) {
+      const isOuterEdge = i >= petalCount * 0.72;
+      const mesh = new THREE.Mesh(petalGeo, sharedPetalMat);
+      mesh.position.set(getPetalX(isOuterEdge), (Math.random() - 0.5) * spreadY, (Math.random() - 0.5) * spreadZ);
+      const s = 0.65 + Math.random() * 0.9;
+      mesh.scale.set(s, s, s);
+      mesh.rotation.set(Math.random() * Math.PI * 2, Math.random() * Math.PI * 2, Math.random() * Math.PI * 2);
+      petalGroup.add(mesh);
+      petals.push({
+        mesh,
+        isOuterEdge,
+        speedY: 0.045 + Math.random() * 0.065,
+        swayAmp: 0.015 + Math.random() * 0.025,
+        swaySpeed: 0.6 + Math.random() * 1.2,
+        swayOffset: Math.random() * Math.PI * 2,
+        rotX: (Math.random() - 0.5) * 0.025,
+        rotY: (Math.random() - 0.5) * 0.025,
+        rotZ: (Math.random() - 0.5) * 0.018
+      });
+    }
+
+    let stage = 'river';
+    let stageStartTime = 0;
+    let pointerDownPos = { x: 0, y: 0 };
+    const hintEl = document.getElementById('hint');
+    const clock = new THREE.Clock();
+    const posAttr = heartGeometry.attributes.position;
+
+    function triggerRiverToHeart() {
+      startRomanticMusic();
+      enterLandscapeMode();
+      const arr = posAttr.array;
+      for (let i = 0; i < heartParticleCount * 3; i++) explodeStart[i] = arr[i];
+      stage = 'explode';
+      stageStartTime = clock.getElapsedTime();
+      document.body.style.cursor = 'grab';
+      hintEl.style.opacity = '0';
+    }
+
+    function triggerHeartToGrid() {
+      const arr = posAttr.array;
+      for (let i = 0; i < heartParticleCount * 3; i++) explodeStart[i] = arr[i];
+      stage = 'heartExplode';
+      stageStartTime = clock.getElapsedTime();
+      controls.enabled = false;
+      hintEl.textContent = 'Nàng hãy lật từng ô bí mật nhé...';
+      hintEl.style.opacity = '1';
+      gridOverlay.classList.add('active');
+    }
+
+    function resetAllFromStart() {
+      finalMessage.classList.remove('show');
+      resetFinalWords();
+      gridOverlay.classList.remove('active');
+      buildGrid();
+      burstPetals = [];
+      bCtx.clearRect(0, 0, burstCanvas.width, burstCanvas.height);
+
+      heartPoints.visible = true;
+      haloSprite.visible = true;
+      heartGroup.scale.set(1, 1, 1);
+      heartMaterial.opacity = 0.58;
+      heartMaterial.size = basePointSize;
+      haloMaterial.opacity = 0;
+
+      camera.position.set(0, 1.5, 42);
+      controls.target.set(0, 0, 0);
+      controls.enabled = false;
+      controls.update();
+
+      document.body.style.cursor = 'pointer';
+      hintEl.textContent = 'Nàng hãy chạm nhẹ vào dòng sông ánh sáng...';
+      hintEl.style.opacity = '1';
+      stage = 'river';
+      stageStartTime = clock.getElapsedTime();
+    }
+
+    finalMessageText.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (stage === 'done') resetAllFromStart();
+    });
+
+    window.addEventListener('pointerdown', (e) => {
+      pointerDownPos.x = e.clientX;
+      pointerDownPos.y = e.clientY;
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (e.target === musicBtn) return;
+      if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) >= 8) return;
+      if (stage === 'river') triggerRiverToHeart();
+      else if (stage === 'heart') triggerHeartToGrid();
+    });
+
+    function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+    function easeInOutCubic(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+      const arr = posAttr.array;
+
+      if (stage === 'river') {
+        for (let i = 0; i < heartParticleCount; i++) {
+          const idx = i * 3;
+          const x = ((riverOffsetX[i] + elapsed * riverSpeed[i] + 70) % 140) - 70;
+          arr[idx] = x;
+          arr[idx + 1] = riverSpreadY[i] + Math.sin(x * 0.075 + elapsed * 0.35) * 5.2 + Math.cos(x * 0.04 - elapsed * 0.2) * 2.2;
+          arr[idx + 2] = riverSpreadZ[i] + Math.cos(x * 0.06 + elapsed * 0.25) * 4.5;
+        }
+        posAttr.needsUpdate = true;
+      } else if (stage === 'explode') {
+        const p = Math.min(1, (elapsed - stageStartTime) / 0.65);
+        const eased = easeOutCubic(p);
+        camera.position.z = THREE.MathUtils.lerp(camera.position.z, HEART_CAMERA_Z, 0.05);
+        for (let i = 0; i < heartParticleCount; i++) {
+          const idx = i * 3;
+          arr[idx] = explodeStart[idx] + explodeDirs[idx] * eased;
+          arr[idx + 1] = explodeStart[idx + 1] + explodeDirs[idx + 1] * eased;
+          arr[idx + 2] = explodeStart[idx + 2] + explodeDirs[idx + 2] * eased;
+        }
+        posAttr.needsUpdate = true;
+        haloMaterial.opacity = 0.25 * eased;
+        if (p >= 1) {
+          for (let i = 0; i < heartParticleCount * 3; i++) explodeStart[i] = arr[i];
+          stage = 'form';
+          stageStartTime = elapsed;
+        }
+      } else if (stage === 'form') {
+        const p = Math.min(1, (elapsed - stageStartTime) / 2.2);
+        const eased = easeInOutCubic(p);
+        const swirl = (1 - eased) * 1.25;
+        const cosA = Math.cos(swirl), sinA = Math.sin(swirl);
+        camera.position.z = THREE.MathUtils.lerp(camera.position.z, HEART_CAMERA_Z, 0.06);
+        for (let i = 0; i < heartParticleCount; i++) {
+          const idx = i * 3;
+          const sx = explodeStart[idx], sy = explodeStart[idx + 1], sz = explodeStart[idx + 2];
+          const rx = sx * cosA - sz * sinA;
+          const rz = sx * sinA + sz * cosA;
+          arr[idx] = rx + (basePositions[idx] - rx) * eased;
+          arr[idx + 1] = sy + (basePositions[idx + 1] - sy) * eased;
+          arr[idx + 2] = rz + (basePositions[idx + 2] - rz) * eased;
+        }
+        posAttr.needsUpdate = true;
+        haloMaterial.opacity = 0.25 + 0.4 * eased;
+        if (p >= 1) {
+          stage = 'heart';
+          stageStartTime = elapsed;
+          controls.enabled = true;
+          heartMaterial.opacity = 0.55;
+          hintEl.textContent = 'Nàng hãy chạm vào trái tim nhé... (hoặc kéo để xoay)';
+          hintEl.style.opacity = '1';
+        }
+      } else if (stage === 'heartExplode') {
+        const p = Math.min(1, (elapsed - stageStartTime) / 1.0);
+        const eased = easeOutCubic(p);
+        for (let i = 0; i < heartParticleCount; i++) {
+          const idx = i * 3;
+          arr[idx] = explodeStart[idx] + explodeDirs[idx] * eased * 0.9;
+          arr[idx + 1] = explodeStart[idx + 1] + explodeDirs[idx + 1] * eased * 0.9;
+          arr[idx + 2] = explodeStart[idx + 2] + explodeDirs[idx + 2] * eased * 0.9;
+        }
+        posAttr.needsUpdate = true;
+        haloMaterial.opacity = THREE.MathUtils.lerp(0.65, 0.2, eased);
+        heartMaterial.opacity = THREE.MathUtils.lerp(0.55, 0.25, eased);
+        if (p >= 1) stage = 'grid';
+      } else if (stage === 'grid') {
+        for (let i = 0; i < heartParticleCount; i++) {
+          const idx = i * 3;
+          arr[idx] += Math.sin(elapsed * 0.8 + phases[i]) * 0.015;
+          arr[idx + 1] += Math.cos(elapsed * 0.7 + phases[i]) * 0.015;
+        }
+        posAttr.needsUpdate = true;
+      } else if (stage === 'heart') {
+        const cycle = ((elapsed - stageStartTime) * BEAT_SPEED * 1.1) % 1;
+        let beat = 0;
+        if (cycle < 0.15) beat = Math.sin((cycle / 0.15) * Math.PI) * 0.16;
+        else if (cycle > 0.22 && cycle < 0.38) beat = Math.sin(((cycle - 0.22) / 0.16) * Math.PI) * 0.10;
+        const scaleFactor = 1 + beat;
+        heartGroup.scale.set(scaleFactor, scaleFactor, scaleFactor);
+        heartMaterial.size = basePointSize * (1 + beat * 1.4);
+        haloMaterial.opacity = THREE.MathUtils.lerp(haloMaterial.opacity, 0.62 + beat * 1.2, 0.08);
+      } else if (stage === 'done') {
+        heartMaterial.opacity = THREE.MathUtils.lerp(heartMaterial.opacity, 0, 0.06);
+        haloMaterial.opacity = THREE.MathUtils.lerp(haloMaterial.opacity, 0, 0.06);
+        if (heartMaterial.opacity < 0.005) {
+          heartPoints.visible = false;
+          haloSprite.visible = false;
+        }
+      }
+
+      dustParticles.rotation.y -= 0.0012;
+      for (let i = 0; i < petals.length; i++) {
+        const p = petals[i];
+        const m = p.mesh;
+        m.position.y -= p.speedY;
+        m.position.x += Math.sin(elapsed * p.swaySpeed + p.swayOffset) * p.swayAmp;
+        m.rotation.x += p.rotX;
+        m.rotation.y += p.rotY;
+        m.rotation.z += p.rotZ;
+        if (m.position.y < -spreadY / 2) {
+          m.position.y = spreadY / 2;
+          m.position.x = getPetalX(p.isOuterEdge);
+          m.position.z = (Math.random() - 0.5) * spreadZ;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      resizeBurstCanvas();
+      if (bokehActive) initBokeh();
+    });
+  </script>
+</body>
+</html>
